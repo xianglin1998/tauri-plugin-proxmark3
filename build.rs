@@ -30,6 +30,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[path = "src/atrs_sanitizer.rs"]
+mod atrs_sanitizer;
+
 const COMMANDS: &[&str] = &[
     "connect",
     "disconnect",
@@ -57,6 +60,7 @@ fn main() {
         "shim/ios_system.h",
         "cmake/pm3x_configure.cmake",
         "proxmark3/client/src",
+        "src/atrs_sanitizer.rs",
         "proxmark3/client/include",
         "proxmark3/client/deps",
         "proxmark3/common",
@@ -585,6 +589,9 @@ const SOURCE_PATCHES: &[&str] = &[
     "client/src/util_darwin.m",
 ];
 
+/// Smartcard lookup table cleaned in place for the duration of the build.
+const ATR_HEADER: &str = "client/src/atrs.h";
+
 struct SourcePatches {
     originals: Vec<(PathBuf, Vec<u8>)>,
 }
@@ -608,8 +615,33 @@ impl SourcePatches {
             }
             originals.push((target, original));
         }
+        sanitize_atr_header(manifest_dir, &mut originals);
         Self { originals }
     }
+}
+
+/// Remove the ATR records carrying restricted URLs before the C client is
+/// compiled. Only `proxmark3/client/src/atrs.h` is touched; the original
+/// submodule file is restored together with the other source patches.
+fn sanitize_atr_header(manifest_dir: &Path, originals: &mut Vec<(PathBuf, Vec<u8>)>) {
+    let target = manifest_dir.join("proxmark3").join(ATR_HEADER);
+    let original = fs::read(&target)
+        .unwrap_or_else(|error| panic!("failed to read {}: {error}", target.display()));
+    let source = String::from_utf8(original.clone())
+        .unwrap_or_else(|error| panic!("{} is not UTF-8: {error}", target.display()));
+    let (sanitized, removed) = atrs_sanitizer::sanitize_atrs(&source);
+    if removed == 0 {
+        return;
+    }
+    let sanitized_lower = sanitized.to_ascii_lowercase();
+    for host in atrs_sanitizer::RESTRICTED_HOSTS {
+        if sanitized_lower.contains(host) {
+            panic!("refusing to leave {host} in {}", target.display());
+        }
+    }
+    fs::write(&target, sanitized.as_bytes())
+        .unwrap_or_else(|error| panic!("failed to sanitize {}: {error}", target.display()));
+    originals.push((target, original));
 }
 
 impl Drop for SourcePatches {

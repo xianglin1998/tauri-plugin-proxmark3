@@ -34,6 +34,9 @@ mod commands;
 mod error;
 mod models;
 
+#[cfg(test)]
+mod atrs_sanitizer;
+
 pub use error::Error;
 pub use models::{CommandOutput, SessionInfo};
 

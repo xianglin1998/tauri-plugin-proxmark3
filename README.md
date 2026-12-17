@@ -14,6 +14,9 @@ Latest build artifacts (`.crate`, firmware, client resources):
   CMake project and never leaves the submodule modified: a small set of compatibility files in
   `patch/proxmark3/` is copied in only while CMake runs and restored afterwards; no third-party
   library is vendored into this repository
+- Before compiling, cleans `proxmark3/client/src/atrs.h` (that header only) to drop the four
+  smartcard ATR entries that link to services in a U.S.-embargoed territory; the submodule file is
+  restored afterwards and the compiled client contains no such links
 - bzip2 / lz4 are downloaded and compiled at build time by the upstream `EMBED_BZIP2` / `EMBED_LZ4`
   ExternalProjects
 - iOS cross-compilation uses [leetal/ios-cmake](https://github.com/leetal/ios-cmake)
@@ -75,6 +78,13 @@ What `build.rs` does:
    libraries (zlib / pthread / ws2_32 / frameworks) per platform;
 5. compiles `shim/pm3_bridge.c` with `cc`.
 
+Before running CMake, `build.rs` also sanitizes `proxmark3/client/src/atrs.h` in place (only that
+header): the four smartcard ATR records whose descriptions link to services in a U.S.-embargoed
+territory (`ezpay.ir`, `mci.ir`, `irancell.ir`) are removed. The original submodule file is
+restored when the build script exits, so the cleaned table exists only for the compilation; the
+resulting client library contains none of those URLs. The cleanup is implemented in
+`src/atrs_sanitizer.rs` and covered by unit tests.
+
 ### Where bzip2 / lz4 come from
 
 - The Proxmark3 repository does **not** bundle bzip2 / lz4 (`client/deps` has no such directories);
@@ -91,7 +101,7 @@ What `build.rs` does:
 ```toml
 # the application crate's Cargo.toml
 [dependencies]
-tauri-plugin-proxmark3 = { git = "https://github.com/xianglin1998/tauri-plugin-proxmark3", tag = "v0.2.8" }
+tauri-plugin-proxmark3 = { git = "https://github.com/xianglin1998/tauri-plugin-proxmark3", tag = "v0.2.9" }
 # or download the .crate from a GitHub Release and use a path dependency
 ```
 
@@ -284,8 +294,8 @@ macOS, Windows, Android and iOS. `ci.yml` runs it on every push and `release.yml
     `commit_date` / `version`, the firmware matrix and the SHA256 of every asset
 
 ```bash
-git tag v0.2.8
-git push origin v0.2.8
+git tag v0.2.9
+git push origin v0.2.9
 ```
 
 > Firmware is built without a standalone mode (`STANDALONE=`); use the upstream

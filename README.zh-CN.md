@@ -64,6 +64,11 @@
 4. 按依赖顺序把生成的 `.a` 交给 `cargo:rustc-link-lib`，系统库（zlib / pthread / ws2_32 / 系统框架）按平台补齐；
 5. 用 `cc` 编译 `shim/pm3_bridge.c`。
 
+在运行 CMake 之前，`build.rs` 还会就地清理 `proxmark3/client/src/atrs.h`（仅限该头文件）：删除
+4 条描述中包含受美国制裁地区服务链接（`ezpay.ir`、`mci.ir`、`irancell.ir`）的智能卡 ATR 记录。
+构建脚本退出时会还原 submodule 中的原文件，清理后的表只参与本次编译，生成的客户端库不包含这些
+URL。清理逻辑位于 `src/atrs_sanitizer.rs`，并有单元测试覆盖。
+
 ### bzip2 / lz4 从哪里来
 
 - Proxmark3 仓库本身**没有**内置 bzip2 / lz4（`client/deps` 里没有这两个目录）；
@@ -78,7 +83,7 @@
 ```toml
 # 应用 crate 的 Cargo.toml
 [dependencies]
-tauri-plugin-proxmark3 = { git = "https://github.com/xianglin1998/tauri-plugin-proxmark3", tag = "v0.2.8" }
+tauri-plugin-proxmark3 = { git = "https://github.com/xianglin1998/tauri-plugin-proxmark3", tag = "v0.2.9" }
 # 或者从 GitHub Release 下载 .crate 后本地 path 依赖
 ```
 
@@ -263,8 +268,8 @@ cd examples/minimal-app && cargo build --release --target aarch64-apple-ios-sim 
   - `manifest.json`：机器可读清单，含 `proxmark3.commit` / `short_commit` / `commit_date` / `version`、固件列表以及每个资产的 SHA256
 
 ```bash
-git tag v0.2.8
-git push origin v0.2.8
+git tag v0.2.9
+git push origin v0.2.9
 ```
 
 > 固件默认不启用 standalone 模式（`STANDALONE=`）；需要各 standalone 变体时可用上游
