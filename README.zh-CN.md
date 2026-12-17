@@ -64,10 +64,10 @@
 4. 按依赖顺序把生成的 `.a` 交给 `cargo:rustc-link-lib`，系统库（zlib / pthread / ws2_32 / 系统框架）按平台补齐；
 5. 用 `cc` 编译 `shim/pm3_bridge.c`。
 
-在运行 CMake 之前，`build.rs` 还会就地清理 `proxmark3/client/src/atrs.h`（仅限该头文件）：删除
-4 条描述中包含受美国制裁地区服务链接（`ezpay.ir`、`mci.ir`、`irancell.ir`）的智能卡 ATR 记录。
-构建脚本退出时会还原 submodule 中的原文件，清理后的表只参与本次编译，生成的客户端库不包含这些
-URL。清理逻辑位于 `src/atrs_sanitizer.rs`，并有单元测试覆盖。
+在运行 CMake 之前，`build.rs` 还会就地清理 `proxmark3/client/src/atrs.h`（仅限该头文件）：仅删除
+4 条智能卡 ATR 记录描述中的受限 URL（`ezpay.ir`、`mci.ir`、`irancell.ir`），保留全部记录、
+卡标识和其余描述文字。构建脚本退出时会还原 submodule 中的原文件，清理后的表只参与本次编译，
+生成的客户端库不包含这些 URL。清理逻辑位于 `src/atrs_sanitizer.rs`，并有单元测试覆盖。
 
 ### bzip2 / lz4 从哪里来
 

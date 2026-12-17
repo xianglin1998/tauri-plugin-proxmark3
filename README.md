@@ -14,9 +14,9 @@ Latest build artifacts (`.crate`, firmware, client resources):
   CMake project and never leaves the submodule modified: a small set of compatibility files in
   `patch/proxmark3/` is copied in only while CMake runs and restored afterwards; no third-party
   library is vendored into this repository
-- Before compiling, cleans `proxmark3/client/src/atrs.h` (that header only) to drop the four
-  smartcard ATR entries that link to services in a U.S.-embargoed territory; the submodule file is
-  restored afterwards and the compiled client contains no such links
+- Before compiling, strips the restricted URLs from the descriptions in `proxmark3/client/src/atrs.h`
+  (that header only); every smartcard ATR record stays in the table, the submodule file is restored
+  afterwards and the compiled client contains no such links
 - bzip2 / lz4 are downloaded and compiled at build time by the upstream `EMBED_BZIP2` / `EMBED_LZ4`
   ExternalProjects
 - iOS cross-compilation uses [leetal/ios-cmake](https://github.com/leetal/ios-cmake)
@@ -79,11 +79,12 @@ What `build.rs` does:
 5. compiles `shim/pm3_bridge.c` with `cc`.
 
 Before running CMake, `build.rs` also sanitizes `proxmark3/client/src/atrs.h` in place (only that
-header): the four smartcard ATR records whose descriptions link to services in a U.S.-embargoed
-territory (`ezpay.ir`, `mci.ir`, `irancell.ir`) are removed. The original submodule file is
-restored when the build script exits, so the cleaned table exists only for the compilation; the
-resulting client library contains none of those URLs. The cleanup is implemented in
-`src/atrs_sanitizer.rs` and covered by unit tests.
+header): from the descriptions of the four smartcard ATR records that link to services in a
+U.S.-embargoed territory, only the URLs (`ezpay.ir`, `mci.ir`, `irancell.ir`) are removed. All
+records, identifiers and the remaining description text are kept intact. The original submodule
+file is restored when the build script exits, so the cleaned table exists only for the
+compilation; the resulting client library contains none of those URLs. The cleanup is implemented
+in `src/atrs_sanitizer.rs` and covered by unit tests.
 
 ### Where bzip2 / lz4 come from
 

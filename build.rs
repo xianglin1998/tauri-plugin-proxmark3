@@ -589,7 +589,7 @@ const SOURCE_PATCHES: &[&str] = &[
     "client/src/util_darwin.m",
 ];
 
-/// Smartcard lookup table cleaned in place for the duration of the build.
+/// Smartcard lookup table whose restricted URLs are stripped during the build.
 const ATR_HEADER: &str = "client/src/atrs.h";
 
 struct SourcePatches {
@@ -620,9 +620,10 @@ impl SourcePatches {
     }
 }
 
-/// Remove the ATR records carrying restricted URLs before the C client is
-/// compiled. Only `proxmark3/client/src/atrs.h` is touched; the original
-/// submodule file is restored together with the other source patches.
+/// Strip restricted URLs from the ATR descriptions before the C client is
+/// compiled, keeping every card record and the rest of each description.
+/// Only `proxmark3/client/src/atrs.h` is touched; the original submodule file
+/// is restored together with the other source patches.
 fn sanitize_atr_header(manifest_dir: &Path, originals: &mut Vec<(PathBuf, Vec<u8>)>) {
     let target = manifest_dir.join("proxmark3").join(ATR_HEADER);
     let original = fs::read(&target)
