@@ -222,8 +222,8 @@ fn main() {
 
             // The upstream ExternalProject builds bzip2/lz4 with plain make,
             // so the cross compilation flags have to reach that make call.
-            // Upstream only sets CFLAGS_EXTERNAL_LIB for Android, therefore
-            // the value is passed here and survives for iOS.
+            // The compatibility CMakeLists keeps this explicit value instead
+            // of replacing it with the generic non-Android flags.
             let mut cflags = format!("CFLAGS=-arch {arch} -isysroot {sdk} -O2 -w");
             if simulator {
                 cflags.push_str(&format!(" -mios-simulator-version-min={deployment}"));

@@ -67,7 +67,11 @@ if (CMAKE_TOOLCHAIN_FILE)
     if (ANDROID)
         set(CFLAGS_EXTERNAL_LIB "CFLAGS=--target=${CMAKE_C_COMPILER_TARGET} -O2 -fPIC -w")
     else (ANDROID)
-        set(CFLAGS_EXTERNAL_LIB "CFLAGS=-O2 -fPIC -w")
+        # Keep an explicitly supplied cross-compile value (iOS passes its
+        # sysroot, arch and deployment target through -DCFLAGS_EXTERNAL_LIB).
+        if (NOT DEFINED CFLAGS_EXTERNAL_LIB)
+            set(CFLAGS_EXTERNAL_LIB "CFLAGS=-O2 -fPIC -w")
+        endif ()
     endif (ANDROID)
     set(EMBED_READLINE ON)
     set(EMBED_BZIP2 ON)
